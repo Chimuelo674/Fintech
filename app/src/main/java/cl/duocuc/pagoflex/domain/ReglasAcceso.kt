@@ -1,20 +1,14 @@
 package cl.duocuc.pagoflex.domain
 
+import cl.duocuc.pagoflex.data.local.entities.UsuarioEntity
 import cl.duocuc.pagoflex.util.Rut
+import java.text.Normalizer
 
-/**
- * Reglas del ingreso estilo banco: RUT + clave de 4 dígitos, con bloqueo
- * temporal después de varios intentos fallidos.
- *
- * Nota: en esta versión de prueba todas las cuentas usan la misma clave
- * ([CLAVE_DEMO]). Una app real validaría la clave contra el servidor y
- * nunca la guardaría en el teléfono.
- */
 object ReglasAcceso {
-    const val LARGO_CLAVE = 4
+    const val LARGO_MIN_CLAVE = 8
+    const val LARGO_MAX_CLAVE = 30
     const val MAX_INTENTOS = 3
     const val SEGUNDOS_BLOQUEO = 30
-    const val CLAVE_DEMO = "1234"
 
     /** Largo máximo de un RUT sin puntos ni guion (8 dígitos + DV). */
     private const val LARGO_MAX_RUT = 9
@@ -37,12 +31,32 @@ object ReglasAcceso {
     fun validarFormulario(rut: String, clave: String): String? = when {
         rut.isBlank() -> "Ingresa tu RUT."
         !Rut.esValido(rut) -> "El RUT ingresado no es válido."
-        clave.length != LARGO_CLAVE || !clave.all { it.isDigit() } ->
-            "Tu clave debe tener $LARGO_CLAVE dígitos."
+        clave.isBlank() -> "Ingresa tu clave."
+        clave.length < LARGO_MIN_CLAVE -> "Tu clave debe tener al menos $LARGO_MIN_CLAVE caracteres."
         else -> null
     }
 
-    fun claveCorrecta(clave: String): Boolean = clave == CLAVE_DEMO
+    fun validarClaveSegura(clave: String): String? = when {
+        clave.length < LARGO_MIN_CLAVE -> "La clave debe tener al menos $LARGO_MIN_CLAVE caracteres."
+        clave.length > LARGO_MAX_CLAVE -> "La clave no puede tener más de $LARGO_MAX_CLAVE caracteres."
+        clave.any { it.isWhitespace() } -> "La clave no puede tener espacios."
+        clave.none { it.isUpperCase() } -> "La clave debe tener al menos una letra mayúscula."
+        clave.none { it.isLowerCase() } -> "La clave debe tener al menos una letra minúscula."
+        clave.none { it.isDigit() } -> "La clave debe tener al menos un número."
+        else -> null
+    }
+
+    fun claveInicial(nombres: String, rut: String): String {
+        val primerNombre = Normalizer.normalize(nombres.trim().substringBefore(" "), Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase()
+            .replaceFirstChar { it.uppercase() }
+        val digitos = rut.filter { it.isDigit() }.take(4)
+        return primerNombre + digitos
+    }
+
+    fun claveCorrecta(usuario: UsuarioEntity, clave: String): Boolean =
+        clave == claveInicial(usuario.nombres, usuario.rut)
 
     /** Oculta el RUT como en los comprobantes bancarios: "15.834.207-3" -> "15.***.***-3". */
     fun enmascararRut(rut: String): String {

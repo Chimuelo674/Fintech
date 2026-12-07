@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +43,7 @@ import cl.duocuc.pagoflex.ui.theme.PF
 import kotlinx.coroutines.delay
 
 /**
- * Ingreso estilo banco (inspirado en BancoEstado): RUT + clave de 4 dígitos,
+ * Ingreso estilo banco: RUT + clave segura (mínimo 8 caracteres),
  * "Recordar mi RUT" e ingreso con huella para quien ya entró antes en este teléfono.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,11 +59,9 @@ fun LoginScreen(
     val rutGuardado = remember { AccesoPrefs.rutRecordado(context) }
     val viewModel = vm { LoginViewModel(repository, rutGuardado) }
     val ui by viewModel.estado.collectAsState()
-    val usuariosPrueba by viewModel.usuariosPrueba.collectAsState()
 
     var recordarRut by remember { mutableStateOf(rutGuardado != null) }
     var claveVisible by remember { mutableStateOf(false) }
-    var verUsuariosPrueba by remember { mutableStateOf(false) }
     var verAyudaClave by remember { mutableStateOf(false) }
     var ofrecerHuellaA by remember { mutableStateOf<UsuarioEntity?>(null) }
     var verServidor by remember { mutableStateOf(false) }
@@ -207,7 +203,7 @@ fun LoginScreen(
                         fontSize = 24.sp
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text("Usa tu RUT y tu clave de 4 dígitos.", color = c.textMuted, fontSize = 14.sp)
+                    Text("Usa tu RUT y tu clave.", color = c.textMuted, fontSize = 14.sp)
                     Spacer(Modifier.height(20.dp))
 
                     OutlinedTextField(
@@ -219,7 +215,7 @@ fun LoginScreen(
                         placeholder = { Text("12.345.678-9") },
                         leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -242,7 +238,7 @@ fun LoginScreen(
                     },
                     visualTransformation = if (claveVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
                         focus.clearFocus()
                         viewModel.ingresar(System.currentTimeMillis(), ::alIngresarConClave)
@@ -250,24 +246,6 @@ fun LoginScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                // Indicador de dígitos, como en las apps de banco.
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    repeat(ReglasAcceso.LARGO_CLAVE) { i ->
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 6.dp)
-                                .size(12.dp)
-                                .background(
-                                    color = if (i < ui.clave.length) c.accent else c.divider,
-                                    shape = CircleShape
-                                )
-                        )
-                    }
-                }
 
                 if (ui.recordado == null) {
                     Row(
@@ -340,12 +318,9 @@ fun LoginScreen(
                 }
 
                 Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     TextButton(onClick = { verAyudaClave = true }) {
-                        Text("¿Olvidaste tu clave?", color = c.textMuted, fontSize = 13.sp)
-                    }
-                    TextButton(onClick = { verUsuariosPrueba = true }) {
-                        Text("Usuarios de prueba", color = c.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("¿Olvidaste tu clave?", color = c.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
 
@@ -399,90 +374,12 @@ fun LoginScreen(
             title = { Text("Recuperar clave") },
             text = {
                 Text(
-                    "En la app real te enviaríamos un código a tu correo registrado para crear una nueva clave.\n\n" +
-                        "En esta versión de prueba, todas las cuentas usan la clave ${ReglasAcceso.CLAVE_DEMO}."
+                    "Te enviaremos un código a tu correo registrado para que crees una nueva clave.\n\n" +
+                            "Si ya no tienes acceso a ese correo, comunícate con soporte PagoFlex."
                 )
             },
             confirmButton = { TextButton(onClick = { verAyudaClave = false }) { Text("Entendido") } }
         )
-    }
-
-    if (verUsuariosPrueba) {
-        ModalBottomSheet(onDismissRequest = { verUsuariosPrueba = false }) {
-            UsuariosPrueba(
-                usuarios = usuariosPrueba,
-                onElegir = { usuario ->
-                    viewModel.usarOtroRut()
-                    viewModel.cambiarRut(usuario.rut)
-                    verUsuariosPrueba = false
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun UsuariosPrueba(usuarios: List<UsuarioEntity>, onElegir: (UsuarioEntity) -> Unit) {
-    val c = PF.colors
-    val grupos = listOf(
-        "USUARIO_FINAL" to "Clientes",
-        "AGENTE" to "Agentes PagoFlex",
-        "EJECUTIVO" to "Ejecutivos de empresa"
-    )
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        contentPadding = PaddingValues(bottom = 32.dp)
-    ) {
-        item {
-            Text("Usuarios de prueba", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, color = c.textStrong)
-            Text(
-                "Toca uno para completar su RUT. La clave de todos es ${ReglasAcceso.CLAVE_DEMO}.",
-                fontSize = 13.sp,
-                color = c.textMuted,
-                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
-            )
-        }
-        grupos.forEach { (rol, titulo) ->
-            val delRol = usuarios.filter { it.idRol == rol }
-            if (delRol.isNotEmpty()) {
-                item {
-                    Text(
-                        titulo,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = c.accent,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-                    )
-                }
-                items(delRol, key = { it.idUsuario }) { usuario ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onElegir(usuario) }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(shape = CircleShape, color = c.chip, modifier = Modifier.size(36.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    usuario.nombres.take(1) + usuario.apellidos.take(1),
-                                    color = c.onChip,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(usuario.nombreCompleto, color = c.textStrong, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text(usuario.cargo ?: usuario.area ?: usuario.comuna ?: "", color = c.textMuted, fontSize = 12.sp)
-                        }
-                        Text(usuario.rut, color = c.textMuted, fontSize = 13.sp)
-                    }
-                    HorizontalDivider(color = c.divider)
-                }
-            }
-        }
     }
 }
 
@@ -502,7 +399,7 @@ private fun ServidorDialog(viewModel: LoginViewModel, onCerrar: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "IP del computador donde corren usuarios-service (puerto ${ConfigServidor.PUERTO_USUARIOS}) " +
-                        "y pagos-service (puerto ${ConfigServidor.PUERTO_PAGOS}).",
+                            "y pagos-service (puerto ${ConfigServidor.PUERTO_PAGOS}).",
                     fontSize = 13.sp
                 )
                 OutlinedTextField(

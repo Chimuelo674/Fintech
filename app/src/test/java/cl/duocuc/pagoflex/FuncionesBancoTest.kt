@@ -51,11 +51,29 @@ class FuncionesBancoTest {
 
     @Test
     fun validaFormularioDeIngreso() {
-        assertEquals("Ingresa tu RUT.", ReglasAcceso.validarFormulario("", "1234"))
-        assertEquals("El RUT ingresado no es válido.", ReglasAcceso.validarFormulario("15.834.207-4", "1234"))
-        assertEquals("Tu clave debe tener 4 dígitos.", ReglasAcceso.validarFormulario("15.834.207-3", "12"))
-        assertEquals("Tu clave debe tener 4 dígitos.", ReglasAcceso.validarFormulario("15.834.207-3", "12a4"))
-        assertNull(ReglasAcceso.validarFormulario("15.834.207-3", "1234"))
+        assertEquals("Ingresa tu RUT.", ReglasAcceso.validarFormulario("", "Camila1583"))
+        assertEquals("El RUT ingresado no es válido.", ReglasAcceso.validarFormulario("15.834.207-4", "Camila1583"))
+        assertEquals("Ingresa tu clave.", ReglasAcceso.validarFormulario("15.834.207-3", ""))
+        assertEquals("Tu clave debe tener al menos 8 caracteres.", ReglasAcceso.validarFormulario("15.834.207-3", "1234"))
+        assertNull(ReglasAcceso.validarFormulario("15.834.207-3", "Camila1583"))
+    }
+
+    @Test
+    fun claveInicialEsNombreMasCuatroDigitosDelRut() {
+        assertEquals("Camila1583", ReglasAcceso.claveInicial("Camila Andrea", "15.834.207-3"))
+        assertEquals("Luis1247", ReglasAcceso.claveInicial("Luis Alberto", "12.476.318-5"))
+        assertEquals("Andres1624", ReglasAcceso.claveInicial("Andrés Felipe", "16.248.317-K"))
+        assertEquals("Gloria9846", ReglasAcceso.claveInicial("Gloria Inés", "9.846.217-1"))
+    }
+
+    @Test
+    fun claveSeguraExigeLargoMayusculaMinusculaYNumero() {
+        assertEquals("La clave debe tener al menos 8 caracteres.", ReglasAcceso.validarClaveSegura("Ab1"))
+        assertEquals("La clave no puede tener espacios.", ReglasAcceso.validarClaveSegura("Camila 1583"))
+        assertEquals("La clave debe tener al menos una letra mayúscula.", ReglasAcceso.validarClaveSegura("camila1583"))
+        assertEquals("La clave debe tener al menos una letra minúscula.", ReglasAcceso.validarClaveSegura("CAMILA1583"))
+        assertEquals("La clave debe tener al menos un número.", ReglasAcceso.validarClaveSegura("CamilaRojas"))
+        assertNull(ReglasAcceso.validarClaveSegura("Camila1583"))
     }
 
     @Test

@@ -275,7 +275,7 @@ class SincronizadorRemotoTest {
     @Test
     fun loginCorrectoDevuelveElUsuarioDelServidor() = runBlocking {
         uApi.respuestaLogin = Response.success(usuario.aDto().copy(avisosActivos = null, diasAnticipacion = null))
-        val resultado = sync.login("15.834.207-3", "1234")
+        val resultado = sync.login("15.834.207-3", "Camila1583")
         val u = (resultado as ResultadoLogin.Exitoso).usuario
         assertEquals("UF-01", u.idUsuario)
         assertTrue(u.avisosActivos)
@@ -292,19 +292,19 @@ class SincronizadorRemotoTest {
     @Test
     fun loginRechazadoSinMensajeUsaUnoPorDefecto() = runBlocking {
         uApi.respuestaLogin = Response.error(403, json("{}"))
-        assertEquals(ResultadoLogin.Rechazado("RUT o clave incorrectos."), sync.login("1-9", "1234"))
+        assertEquals(ResultadoLogin.Rechazado("RUT o clave incorrectos."), sync.login("1-9", "Camila1583"))
     }
 
     @Test
     fun loginConErrorDelServidorNoEsRechazo() = runBlocking {
         uApi.respuestaLogin = Response.error(500, json("{}"))
-        assertTrue(sync.login("1-9", "1234") is ResultadoLogin.SinConexion)
+        assertTrue(sync.login("1-9", "Camila1583") is ResultadoLogin.SinConexion)
     }
 
     @Test
     fun loginSinServidorPermiteUsarElModoSinConexion() = runBlocking {
         uApi.falla = IOException("Connection refused")
-        assertTrue(sync.login("15.834.207-3", "1234") is ResultadoLogin.SinConexion)
+        assertTrue(sync.login("15.834.207-3", "Camila1583") is ResultadoLogin.SinConexion)
         assertTrue(sync.estado.value is EstadoConexion.SinConexion)
     }
 

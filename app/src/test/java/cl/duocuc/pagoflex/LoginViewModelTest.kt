@@ -58,20 +58,20 @@ class LoginViewModelTest {
     @Test
     fun loginAprobadoPorElServidorIniciaSesion() = runTest {
         coEvery { repo.loginRemoto(any(), any()) } returns ResultadoLogin.Exitoso(camila)
-        val vm = viewModelConDatos("158342073", "1234")
+        val vm = viewModelConDatos("158342073", "Camila1583")
 
         vm.ingresar(0L) { ingresado = it }
 
         assertEquals(camila, ingresado)
         assertEquals(camila, UserSession.currentUser.value)
         assertEquals("", vm.estado.value.clave)
-        coVerify { repo.loginRemoto("15.834.207-3", "1234") }
+        coVerify { repo.loginRemoto("15.834.207-3", "Camila1583") }
     }
 
     @Test
     fun loginRechazadoPorElServidorCuentaUnIntento() = runTest {
         coEvery { repo.loginRemoto(any(), any()) } returns ResultadoLogin.Rechazado("RUT o clave incorrectos.")
-        val vm = viewModelConDatos("15.834.207-3", "9999")
+        val vm = viewModelConDatos("15.834.207-3", "Camila9999")
 
         vm.ingresar(0L) { ingresado = it }
 
@@ -84,7 +84,7 @@ class LoginViewModelTest {
     fun cuentaDesactivadaMuestraElMensajeDelServidor() = runTest {
         coEvery { repo.loginRemoto(any(), any()) } returns
             ResultadoLogin.Rechazado("Tu cuenta está desactivada. Contacta a soporte.")
-        val vm = viewModelConDatos("15.834.207-3", "1234")
+        val vm = viewModelConDatos("15.834.207-3", "Camila1583")
 
         vm.ingresar(0L) { ingresado = it }
 
@@ -94,7 +94,7 @@ class LoginViewModelTest {
     @Test
     fun sinServidorValidaConLosDatosDelTelefono() = runTest {
         coEvery { repo.loginRemoto(any(), any()) } returns ResultadoLogin.SinConexion("No se pudo conectar")
-        val vm = viewModelConDatos("15.834.207-3", "1234")
+        val vm = viewModelConDatos("15.834.207-3", "Camila1583")
 
         vm.ingresar(0L) { ingresado = it }
 
@@ -104,7 +104,7 @@ class LoginViewModelTest {
     @Test
     fun sinServidorYClaveIncorrectaNoEntra() = runTest {
         coEvery { repo.loginRemoto(any(), any()) } returns null
-        val vm = viewModelConDatos("15.834.207-3", "0000")
+        val vm = viewModelConDatos("15.834.207-3", "Camila0000")
 
         vm.ingresar(0L) { ingresado = it }
 
@@ -114,7 +114,7 @@ class LoginViewModelTest {
 
     @Test
     fun formularioInvalidoNoLlamaAlServidor() = runTest {
-        val vm = viewModelConDatos("15.834.207-4", "1234")
+        val vm = viewModelConDatos("15.834.207-4", "Camila1583")
 
         vm.ingresar(0L) { ingresado = it }
 
@@ -125,16 +125,16 @@ class LoginViewModelTest {
     @Test
     fun tresIntentosFallidosBloqueanElIngreso() = runTest {
         coEvery { repo.loginRemoto(any(), any()) } returns ResultadoLogin.Rechazado("RUT o clave incorrectos.")
-        val vm = viewModelConDatos("15.834.207-3", "9999")
+        val vm = viewModelConDatos("15.834.207-3", "Camila9999")
 
         repeat(3) {
-            vm.cambiarClave("9999")
+            vm.cambiarClave("Camila9999")
             vm.ingresar(1_000L) { ingresado = it }
         }
 
         assertEquals(30, vm.estado.value.segundosBloqueo)
         // Bloqueado: aunque la clave sea correcta, no consulta al servidor.
-        vm.cambiarClave("1234")
+        vm.cambiarClave("Camila1583")
         vm.ingresar(2_000L) { ingresado = it }
         coVerify(exactly = 3) { repo.loginRemoto(any(), any()) }
         assertNull(ingresado)

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -36,10 +35,6 @@ class LoginViewModel(
     private val _estado = MutableStateFlow(Estado(rut = rutRecordado.orEmpty()))
     val estado: StateFlow<Estado> = _estado.asStateFlow()
 
-    /** Cuentas de la base de prueba, para que el profesor o el equipo puedan probar cada rol. */
-    val usuariosPrueba: StateFlow<List<UsuarioEntity>> =
-        repo.getAllUsuarios().map { lista -> lista.filter { it.activo } }.comoEstado(emptyList())
-
     init {
         if (rutRecordado != null) {
             viewModelScope.launch {
@@ -61,7 +56,7 @@ class LoginViewModel(
 
     fun cambiarClave(texto: String) {
         _estado.update {
-            it.copy(clave = texto.filter(Char::isDigit).take(ReglasAcceso.LARGO_CLAVE), error = null)
+            it.copy(clave = texto.filterNot(Char::isWhitespace).take(ReglasAcceso.LARGO_MAX_CLAVE), error = null)
         }
     }
 
@@ -108,7 +103,7 @@ class LoginViewModel(
         val usuario = buscar(rut)
         when {
             // Mismo mensaje si el RUT no existe o la clave está mal, como hacen los bancos.
-            usuario == null || !ReglasAcceso.claveCorrecta(clave) -> registrarFallo(ahoraMs)
+            usuario == null || !ReglasAcceso.claveCorrecta(usuario, clave) -> registrarFallo(ahoraMs)
             !usuario.activo -> _estado.update {
                 it.copy(cargando = false, clave = "", error = "Tu cuenta está desactivada. Contacta a soporte.")
             }
